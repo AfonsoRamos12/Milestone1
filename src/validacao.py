@@ -38,25 +38,25 @@ def normalizar_payload(payload: Mapping[str, object], metadados: Mapping[str, ob
     observacoes = []
 
     for campo in campos_payload:
-        
         valor_validado = normalizar_valor(payload[campo], campo)
-         qualidade = "missing" if valor is None else "valid"
-        if mensagem["quality"] != qualidade:
-            raise ErroValidacao("quality", "incoerente")
+        
+    qualidade = "missing" if valor_validado is None else "valid"
+    if metadados["quality"] != qualidade:
+        raise ErroValidacao("quality", "incoerente")
         # Juntamos o payload validado com os metadados (strings)
-        observacao = {
-            "device_id": metadados["device_id"],
-            "received_at": metadados["received_at"],
-            "measured_at": metadados["measured_at"] or datetime.now(timezone.utc).isoformat(),
-            "quantity": campo,
-            "unit": unidades[campo],
-            "value": valor_validado,
-            "quality": metadados["quality"], 
-            "event_key": metadados["event_key"],
-            "source_kind": metadados["source_kind"],
-            "acquisition_mode": metadados["acquisition_mode"]
+    observacao = {
+        "device_id": metadados["device_id"],
+        "received_at": metadados["received_at"],
+        "measured_at": metadados["measured_at"] or datetime.now(timezone.utc).isoformat(),
+        "quantity": campo,
+        "unit": unidades[campo],
+        "value": valor_validado,
+        "quality": metadados["quality"], 
+        "event_key": metadados["event_key"],
+        "source_kind": metadados["source_kind"],
+        "acquisition_mode": metadados["acquisition_mode"]
         }
 
-        observacoes.append(observacao)
+    observacoes.append(observacao)
 
     return observacoes

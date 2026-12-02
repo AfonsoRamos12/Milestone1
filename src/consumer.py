@@ -71,7 +71,7 @@ class ConsumidorMQTT:
                     "device_id": device_id,
                     "received_at": received_at_ttn,
                     "measured_at": payload.get("time"),
-                    "quality": "1", # Vai ser sobrescrito se o valor for nulo, mas é exigido pelo contrato
+                    "quality": "valid", # Vai ser sobrescrito se o valor for nulo, mas é exigido pelo contrato
                     "event_key": f"{device_id}_{f_cnt}_temp", # Chave provisória, será atualizada
                     "source_kind": "real",
                     "acquisition_mode": "live"
