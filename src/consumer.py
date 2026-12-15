@@ -2,13 +2,22 @@ import json
 import logging
 from datetime import datetime, timezone
 import paho.mqtt.client as mqtt
-    
+import os  
+import django
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "observatorio.settings")
+django.setup()
+
 from .validacao import normalizar_payload
-from .idempotency import IdempotencyGuard
+from .django_guard import DjangoIdempotencyGuard
 from .logger import ReceiptLogger
 from .erros import ErroValidacao
-import os
+
 from dotenv import load_dotenv
+
+from django.utils import timezone as dj_timezone
+from telemetria.models import MensagemBruta
+
+
 
 # Carrega as variáveis do ficheiro .env
 load_dotenv()
@@ -22,7 +31,7 @@ class ConsumidorMQTT:
         def __init__(self, config: dict):
             self.config = config
             self.logger_rececao = ReceiptLogger()
-            self.guard = IdempotencyGuard()
+            self.guard = DjangoIdempotencyGuard()
             
             self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
             self.client.username_pw_set(config['mqtt_username'], config['mqtt_password'])
@@ -50,7 +59,14 @@ class ConsumidorMQTT:
                 envelope = json.loads(msg.payload.decode('utf-8'))
                 print(envelope)
                 
-    
+                
+                MensagemBruta.objects.create(
+                    topico=msg.topic,
+                    received_at_local=dj_timezone.now(),
+                    payload_bruto=envelope,
+            )
+
+                
                 # 2. Extrai os dados do TTN
                 device_id = envelope.get("end_device_ids", {}).get("device_id") # None se não existir
                 uplink = envelope.get("uplink_message", {})
@@ -91,11 +107,6 @@ class ConsumidorMQTT:
                     obs["quality"] = '0' if obs["value"] is None else '1'
                     obs["event_key"] = f"{device_id}_{f_cnt}_{obs['quantity']}"
     
-    
-    
-                    # Registo no Logger
-                    self.logger_rececao.registar(msg.topic, obs, datetime.now(timezone.utc).isoformat())
-                    
                     # Idempotência
                     estado = self.guard.processar(obs)
                     logger.info(f"{obs['quantity']}: {estado} (Chave: {obs['event_key']})")
